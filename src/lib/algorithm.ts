@@ -59,13 +59,7 @@ export function scheduleSM2(state: SM2State, grade: Grade): SchedulingResult {
     }
     repetitions += 1
 
-    if (grade === 3) {
-      easeFactor = easeFactor
-    } else if (grade === 4) {
-      easeFactor = easeFactor + 0.1
-    } else if (grade === 5) {
-      easeFactor = easeFactor + 0.15
-    }
+    easeFactor = Math.max(1.3, easeFactor + (0.1 - (5 - grade) * (0.08 + (5 - grade) * 0.02)))
     newStatus = repetitions > 1 ? 'review' : 'learning'
   }
 
@@ -106,7 +100,7 @@ export function scheduleFSRS(
   state: FSRSState,
   grade: Grade,
   settings: Settings
-): SchedulingResult {
+): SchedulingResult & { fsrs: FSRSState } {
   const w = settings.fsrsWeights.length > 0 ? settings.fsrsWeights : DEFAULT_FSRS_WEIGHTS
   const requestRetention = settings.fsrsRequestRetention
   const { maximumInterval } = settings
@@ -152,13 +146,22 @@ export function scheduleFSRS(
   }
 
   const interval = nextInterval(stability, requestRetention, maximumInterval)
+  const easeFactor = Math.max(1.3, (11 - difficulty) / 2)
 
   return {
     interval,
-    easeFactor: 2.5,
+    easeFactor,
     repetitions: reps,
     nextDue: addDays(getTodayStart(), interval),
     status: newStatus,
+    fsrs: {
+      stability,
+      difficulty,
+      reps,
+      lapses,
+      state: newStatus,
+      lastReview: Date.now(),
+    },
   }
 }
 
@@ -198,14 +201,7 @@ export function scheduleCard(
         interval: result.interval,
         repetitions: result.repetitions,
       },
-      fsrs: {
-        stability: fsrsState.stability,
-        difficulty: fsrsState.difficulty,
-        reps: result.repetitions,
-        lapses: fsrsState.lapses,
-        state: result.status,
-        lastReview: Date.now(),
-      },
+      fsrs: result.fsrs,
     }
   }
 }

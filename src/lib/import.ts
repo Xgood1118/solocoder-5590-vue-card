@@ -15,10 +15,13 @@ export function parseTSV(content: string): ImportCardData[] {
     const parts = trimmedLine.split('\t')
     if (parts.length >= 2) {
       const [front, back, ...rest] = parts
+      const trimmedFront = front.trim()
+      const trimmedBack = back.trim()
+      if (!trimmedFront || !trimmedBack) continue
       const tags = rest.length > 0 ? rest.join('\t').split(',').map(t => t.trim()).filter(Boolean) : []
       cards.push({
-        front: front.trim(),
-        back: back.trim(),
+        front: trimmedFront,
+        back: trimmedBack,
         tags,
       })
     }
@@ -79,17 +82,24 @@ async function extractCardsFromApkg(buffer: ArrayBuffer): Promise<ImportCardData
         const fields = flds.split('\x1f')
 
         if (fields.length >= 2) {
+          const front = fields[0].trim()
+          const back = fields.slice(1).join('\n\n').trim()
+          if (!front || !back) continue
           cards.push({
-            front: fields[0].trim(),
-            back: fields.slice(1).join('\n\n').trim(),
+            front,
+            back,
             tags,
           })
         } else if (fields.length === 1) {
-          const text = fields[0]
+          const text = fields[0].trim()
+          if (!text) continue
           const midpoint = Math.floor(text.length / 2)
+          const front = text.slice(0, midpoint).trim()
+          const back = text.slice(midpoint).trim()
+          if (!front || !back) continue
           cards.push({
-            front: text.slice(0, midpoint).trim(),
-            back: text.slice(midpoint).trim(),
+            front,
+            back,
             tags,
           })
         }

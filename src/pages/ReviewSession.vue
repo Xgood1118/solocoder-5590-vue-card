@@ -46,8 +46,15 @@ const progress = computed(() => {
   return Math.round((currentIndex.value / reviewQueue.value.length) * 100)
 })
 
+const currentEaseFactor = computed(() => {
+  if (!currentCard.value) return 2.5
+  if (currentCard.value.algorithm === 'fsrs') {
+    return Math.max(1.3, (11 - currentCard.value.fsrs.difficulty) / 2)
+  }
+  return currentCard.value.sm2.easeFactor
+})
+
 const frontHtml = computed(() => {
-  if (!currentCard.value) return ''
   const template = deckStore.getTemplate(currentCard.value.templateId)
   return renderCardSide(template?.frontTemplate || '{{front}}', currentCard.value.front, currentCard.value.back, currentCard.value.cloze)
 })
@@ -170,16 +177,17 @@ function formatIntervalLabel(level: 1 | 2 | 3 | 4): string {
   if (!currentCard.value) return ''
 
   const base = currentCard.value.sm2.interval
+  const ef = currentEaseFactor.value
   switch (level) {
     case 1: return '< 1分钟'
     case 2: return '< 10分钟'
     case 3:
       if (base === 0) return '1 天'
       if (base === 1) return '6 天'
-      return `${Math.round(base * 2.5)} 天`
+      return `${Math.round(base * ef)} 天`
     case 4:
       if (base === 0) return '4 天'
-      return `${Math.round(base * currentCard.value.sm2.easeFactor)} 天`
+      return `${Math.round(base * ef * 1.3)} 天`
   }
 }
 
@@ -278,7 +286,7 @@ watch(() => route.params.deckId, () => {
               </div>
               <span class="text-xs text-slate-400 flex items-center gap-1">
                 <Brain class="w-3.5 h-3.5" />
-                EF: {{ currentCard.sm2.easeFactor.toFixed(2) }}
+                EF: {{ currentEaseFactor.toFixed(2) }}
               </span>
             </div>
 

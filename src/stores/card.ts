@@ -68,7 +68,11 @@ export const useCardStore = defineStore('card', () => {
       case 'random':
         return filtered.sort(() => Math.random() - 0.5)
       case 'difficulty':
-        return filtered.sort((a, b) => a.sm2.easeFactor - b.sm2.easeFactor)
+        return filtered.sort((a, b) => {
+          const efA = a.algorithm === 'fsrs' ? Math.max(1.3, (11 - a.fsrs.difficulty) / 2) : a.sm2.easeFactor
+          const efB = b.algorithm === 'fsrs' ? Math.max(1.3, (11 - b.fsrs.difficulty) / 2) : b.sm2.easeFactor
+          return efA - efB
+        })
       case 'due':
       default:
         return filtered.sort((a, b) => {
@@ -159,7 +163,9 @@ export const useCardStore = defineStore('card', () => {
 
     const settingsStore = useSettingsStore()
     const previousInterval = card.sm2.interval
-    const previousEase = card.sm2.easeFactor
+    const previousEase = card.algorithm === 'fsrs'
+      ? Math.max(1.3, (11 - card.fsrs.difficulty) / 2)
+      : card.sm2.easeFactor
 
     const { result, sm2, fsrs } = scheduleCard(
       card.algorithm,
